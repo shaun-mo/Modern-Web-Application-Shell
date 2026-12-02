@@ -1,0 +1,2 @@
+/* The app loads one stylesheet: the shell's. Add app-only rules below. */
+@import "../shell/styles/shell.css";
