@@ -598,6 +598,8 @@ export { ShellMark } from "./shell-mark"
 export { useShell } from "./shell-context"
 export type {
   ShellAssistant,
+  ShellAssistantDemo,
+  ShellAssistantDemoModel,
   ShellDotTone,
   ShellFrame,
   ShellFrameRule,

@@ -91,6 +91,36 @@ export type ShellFrameRule = {
 /** What the content area renders for an address. */
 export type ShellMode = ShellFrame | "settings"
 
+/** A model in the demo prompt box's model list. */
+export type ShellAssistantDemoModel = {
+  id: string
+  name: string
+  shortName?: string
+  provider: string
+  description?: string
+  /** 1 to 5. */
+  intelligence?: number
+  /** 1 to 5. */
+  speed?: number
+}
+
+/**
+ * The sample content of the scripted demo, so a product shows its own words
+ * until a real chat replaces the demo. Every part is optional.
+ */
+export type ShellAssistantDemo = {
+  /** The recent chats: the header menu and the history list. */
+  chats?: { id: string; title: string; preview: string; age: string }[]
+  /** The cards of a new chat. `description` is the text that is sent. */
+  suggestions?: { title: string; description: string }[]
+  /** The models in the prompt box. The first one is selected. */
+  models?: ShellAssistantDemoModel[]
+  /** The scripted answer to any typed message. */
+  reply?: string
+  /** The sample conversation shown for a recent chat. */
+  conversation?: ReactNode
+}
+
 export type ShellAssistant = {
   /** The assistant's name: "Assistant". Used in the panel's labels. */
   name: string
@@ -109,6 +139,8 @@ export type ShellAssistant = {
   openHref?: string
   /** The text of that link. Defaults to "Open assistant". */
   openLabel?: string
+  /** Sample content for the scripted demo. Not used with `body`. */
+  demo?: ShellAssistantDemo
 }
 
 /** A page as the tabs and the History menu name it. */

@@ -333,8 +333,15 @@ function ShellAssistantPanel({
   headingRef?: React.Ref<HTMLHeadingElement>
 }) {
   const avatar = <AssistantAvatar icon={assistant.icon} />
+  const demo = assistant.demo
+  const chats = demo?.chats?.length ? demo.chats : SAMPLE_CHATS
+  const suggestions = demo?.suggestions ?? SUGGESTIONS
+  const models = demo?.models?.length ? (demo.models as ModelSelectorModel[]) : MODELS
+  const reply =
+    demo?.reply ??
+    "I am a demo here and cannot answer yet. Connect a real assistant to ask for real."
   const [view, setView] = React.useState<"sample" | "new" | "history">("sample")
-  const [chatId, setChatId] = React.useState<string>(SAMPLE_CHATS[0].id)
+  const [chatId, setChatId] = React.useState<string>(chats[0].id)
   const [turns, setTurns] = React.useState<Turn[]>([])
   const [draft, setDraft] = React.useState("")
   const [thinking, setThinking] = React.useState(false)
@@ -352,7 +359,7 @@ function ShellAssistantPanel({
       ? "New chat"
       : view === "history"
         ? "Chat history"
-        : (SAMPLE_CHATS.find((chat) => chat.id === chatId)?.title ?? "Chat")
+        : (chats.find((chat) => chat.id === chatId)?.title ?? "Chat")
 
   const startNew = () => {
     setView("new")
@@ -375,7 +382,7 @@ function ShellAssistantPanel({
         {
           id: Date.now() + 1,
           role: "assistant",
-          text: "I am a demo here and cannot answer yet. Connect a real assistant to ask for real.",
+          text: reply,
         },
       ])
     }, 1200)
@@ -384,7 +391,7 @@ function ShellAssistantPanel({
   const body =
     view === "history" ? (
       <ChatListView aria-label="Recent chats">
-        {SAMPLE_CHATS.map((chat) => (
+        {chats.map((chat) => (
           <ChatListView.Item
             key={chat.id}
             textValue={chat.title}
@@ -413,7 +420,7 @@ function ShellAssistantPanel({
               </PromptSuggestion.Title>
             </PromptSuggestion.Header>
             <PromptSuggestion.Items>
-              {SUGGESTIONS.map((item) => (
+              {suggestions.map((item) => (
                 <PromptSuggestion.Item key={item.title} onPress={() => send(item.description)}>
                   <PromptSuggestion.ItemHeader>
                     <PromptSuggestion.ItemTitle>{item.title}</PromptSuggestion.ItemTitle>
@@ -423,14 +430,16 @@ function ShellAssistantPanel({
             </PromptSuggestion.Items>
           </PromptSuggestion>
         ) : null}
-        {view === "sample" ? (
-          <SampleConversation
-            decided={decided}
-            onDecided={setDecided}
-            avatar={avatar}
-            name={assistant.name}
-          />
-        ) : null}
+        {view === "sample"
+          ? (demo?.conversation ?? (
+              <SampleConversation
+                decided={decided}
+                onDecided={setDecided}
+                avatar={avatar}
+                name={assistant.name}
+              />
+            ))
+          : null}
         {turns.map((turn) =>
           turn.role === "user" ? (
             <ChatMessage.User key={turn.id}>
@@ -479,7 +488,7 @@ function ShellAssistantPanel({
                 setView("sample")
               }}
             >
-              {SAMPLE_CHATS.map((chat) => (
+              {chats.map((chat) => (
                 <Dropdown.Item key={chat.id} id={chat.id} textValue={chat.title} className={TOUCH_ROW}>
                   <Label>{chat.title}</Label>
                 </Dropdown.Item>
@@ -572,7 +581,7 @@ function ShellAssistantPanel({
                   >
                     <Paperclip aria-hidden className="size-4" />
                   </PromptInput.Action>
-                  <ModelSelector models={MODELS} defaultValue="demo-everyday" aria-label="Model">
+                  <ModelSelector models={models} defaultValue={models[0].id} aria-label="Model">
                     <ModelSelector.Trigger size="sm" />
                     <ModelSelector.Popover />
                   </ModelSelector>

@@ -283,6 +283,7 @@ assistant: {
 - `composer` sits in the pinned footer; Pro `PromptInput` fits.
 - Keep the model call on your server (a route handler or server action) and stream the answer to `body`. Never put an API key in client code.
 - The panel never stores its open state: it starts closed after a reload.
+- Until a real chat exists, `demo` puts your own sample words in the scripted demo: `chats`, `suggestions`, `models`, `reply` and `conversation` (a node built from Pro `ChatMessage` parts). `body` replaces the demo, so `demo` is not used with it.
 
 ## 8. Plug real data into the grid and the file tree
 

@@ -45,5 +45,5 @@ Run the type check, lint and tests before you say a change is done. Use `bun`, n
 - Never commit a secret: no tokens, no `.env` files with values, no `.npmrc` or `bunfig.toml` with auth. `HEROUI_AUTH_TOKEN` is read from the environment only. Never print it.
 - Never add analytics, tracking or an outside service without the owner's approval.
 - Never push or change repository settings unless the owner asks.
-- Never publish the package unless the owner asks. Before a publish, raise `version` in `src/shell/package.json` (a change that breaks an app's code raises the first number), run the type check, lint and tests, and run `bun pm pack --dry-run` in `src/shell/` to read the file list.
+- Never publish the package unless the owner asks. Before a publish, raise `version` in `src/shell/package.json` (a change that breaks an app's code raises the first number), run the type check, lint and tests, and run `bun pm pack --dry-run` in `src/shell/` to read the file list. Publish with `bun publish --registry https://npm.pkg.github.com` and pass the token through the environment (`NPM_CONFIG_TOKEN`) for that one command: `bun publish` does not read `publishConfig.registry`, and without the flag it sends the token to the public npm registry.
 - Never add a package to `src/shell/` imports without adding it to `peerDependencies` in `src/shell/package.json`.

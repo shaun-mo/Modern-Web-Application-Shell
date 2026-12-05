@@ -25,6 +25,8 @@ export {
 } from "./components/shell"
 export type {
   ShellAssistant,
+  ShellAssistantDemo,
+  ShellAssistantDemoModel,
   ShellCrumb,
   ShellDotTone,
   ShellEmptyAction,
@@ -43,6 +45,8 @@ export type {
 export { DEFAULT_ASSISTANT } from "./components/shell-assistant"
 export { ShellSettingsScreen } from "./components/shell-settings"
 export { ShellComingLater, COMING_LATER } from "./components/shell-context"
+// For an app's own page header that fills the panel's header row.
+export { usePanelSlots } from "./components/shell-layouts"
 export { TapTooltip } from "./components/tap-tooltip"
 
 // Page parts.
