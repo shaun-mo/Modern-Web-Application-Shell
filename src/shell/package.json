@@ -1,6 +1,6 @@
 {
   "name": "@shaun-mo/shell",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "A reusable web application shell on HeroUI v3 and HeroUI Pro: sidebar, top strip with tabs and history, content containers, assistant panel.",
   "type": "module",
   "license": "UNLICENSED",

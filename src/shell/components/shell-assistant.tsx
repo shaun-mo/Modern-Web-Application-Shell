@@ -465,7 +465,7 @@ function ShellAssistantPanel({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="border-border flex h-[42px] shrink-0 items-center gap-1 border-b pr-2.5 pl-3">
+      <header className="border-border flex h-[46px] shrink-0 items-center gap-1 border-b pr-2.5 pl-3">
         <Dropdown>
           <Dropdown.Trigger
             aria-label={title + ", recent chats"}
