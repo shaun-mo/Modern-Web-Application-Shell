@@ -1,0 +1,45 @@
+{
+  "name": "@shaun-mo/shell",
+  "version": "1.0.0",
+  "description": "A reusable web application shell on HeroUI v3 and HeroUI Pro: sidebar, top strip with tabs and history, content containers, assistant panel.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shaun-mo/Modern-Web-Application-Shell.git",
+    "directory": "src/shell"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "types": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./shell.css": "./styles/shell.css",
+    "./shell-rules.css": "./styles/shell-rules.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.ts",
+    "components",
+    "hooks",
+    "lib",
+    "styles",
+    "!**/*.test.ts"
+  ],
+  "peerDependencies": {
+    "@heroui-pro/react": "^1.0.1",
+    "@heroui/react": "^3.2.8",
+    "@heroui/styles": "^3.2.8",
+    "lucide-react": "^1.14.0",
+    "next-themes": "^0.4.6",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tailwind-merge": "^3.4.0",
+    "tailwindcss": "^4.2.0"
+  }
+}

@@ -86,7 +86,7 @@ function HomeGrid({
   aside: React.ReactNode
 }) {
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_288px]">
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_344px]">
       <div className="flex min-w-0 flex-col gap-4">{children}</div>
       <div className="flex min-w-0 flex-col gap-4">{aside}</div>
     </div>
@@ -144,7 +144,7 @@ function ListRow({
   strong?: boolean
 }) {
   return (
-    <li className="hover:bg-default/60 flex h-9 items-center gap-3 rounded-lg px-2 transition-colors">
+    <li className="hover:bg-default/60 flex h-[38px] items-center gap-3 rounded-lg px-2 transition-colors">
       {lead ? <span className="flex shrink-0 items-center">{lead}</span> : null}
       {/* On a phone the name takes the room that is left and the pill may
           shrink, so nothing in the row runs past the card. */}

@@ -30,9 +30,9 @@ Allowed literal colors, because they are data and not theme: the switcher entrie
 
 ```
 +-------------+-------------------------------------------------------------+
-| logo     ⌕  | ☰ ← → 🕘 | tab  tab  tab  +              ◐ [Ask Assistant] |  36px strip
+| logo     ⌕  | ☰ ← → 🕘 | tab  tab  tab  +              ◐ [Ask Assistant] |  40px strip
 | [■ Acme ⇅]  | +---------------------------------------+ +---------------+ |
-|             | | Title                       [actions] | | Chat     + … × | |  42px header
+|             | | Title                       [actions] | | Chat     + … × | |  46px header
 | ⌂ Home      | |---------------------------------------| |---------------| |
 | ✉ Inbox  •3 | |                                       | | messages      | |
 | ...         | |  container body (the only scroller)   | | (scrolls)     | |
@@ -44,18 +44,20 @@ Allowed literal colors, because they are data and not theme: the switcher entrie
 +-------------+-------------------------------------------------------------+
 ```
 
+The frame sizes keep the reference layout's ratio to the 13px text: the sidebar is about 17.7 times the text size, a nav row about 2.4 times. Change them together, never one alone.
+
 | Part | Size and behavior |
 |---|---|
-| Sidebar | 196px wide, on the gray ground (Pro `Sidebar`, inset). Header row 36px: logo at the left (14px tall, `currentColor`, its left edge on the switcher's left border), search icon at the right. |
-| Switcher | 30px high, white pill, 10px radius: square mark (16px, flat color, white icon), name 13/600, up-down chevrons. Menu 264px with a 24px mark, name and a description per entry. |
-| Nav rows | 26px high, 2px apart, 8px radius. Icon 14px at 9px from the left, label 13/500, count 11px muted at the right, optional 6px status dot. Active row `bg-default`. |
+| Sidebar | 230px wide, on the gray ground (Pro `Sidebar`, inset), 15px side padding. Header row 40px: logo at the left (14px tall, `currentColor`, its left edge on the switcher's left border), search icon at the right. |
+| Switcher | 34px high, white pill, 10px radius: square mark (18px, flat color, white icon), name 13/600, up-down chevrons. Menu 264px with a 24px mark, name and a description per entry. |
+| Nav rows | 31px high, 2px apart, 8px radius. Icon 15px at 10px from the left, label 13/500, count 11px muted at the right, optional 6px status dot. Active row `bg-default`. |
 | Group heading | 11/500 muted, sentence case. |
 | Action row | A ghost row under a group ("New list"); may be switched off with a reason. |
-| User block | 40px: avatar 24px, name 13/500 over email 11.5px, settings cog at the right. |
-| Top strip | 36px on the ground: menu (phone only), Back, Forward, History (clock), a divider, tabs, "+", then the theme switch, then the assistant button. |
-| Tabs | 26px high, 159px wide (shrink to 96px), 8px radius; icon, label, close X. Active tab is a white pill. An unread dot sits where the X is until hover. |
-| Containers | White, 12px radius, 1px hairline from `--foreground` at 5%. 7px gaps between containers. The content area has 6px left, 16px right and 15px bottom padding on the ground. |
-| Container header | One 42px row with a bottom border. |
+| User block | 44px: avatar 24px, name 13/500 over email 11.5px, settings cog at the right. |
+| Top strip | 40px on the ground, icon buttons 26px: menu (phone only), Back, Forward, History (clock), a divider, tabs, "+", then the theme switch, then the assistant button. |
+| Tabs | 30px high, 185px wide (shrink to 110px), 8px radius; icon, label, close X. Active tab is a white pill. An unread dot sits where the X is until hover. |
+| Containers | White, 12px radius, 1px hairline from `--foreground` at 5%. 7px gaps between containers. The content area has 6px left, 20px right and 18px bottom padding on the ground. |
+| Container header | One 46px row with a bottom border. |
 | Assistant panel | 380px from 1280px up, 326px from 1024 to 1279px, sliding open in 460ms; a drawer from the right below 1024px. |
 | Phone (below 768px) | Strip 52px, tabs hidden, the sidebar is a sheet from the menu button, containers lose their radius and lift. |
 
@@ -70,6 +72,7 @@ The shell picks a layout per address: `frames` rules first, then each nav row's 
 | **List + detail** | `frame: "custom"` and `ShellSplit` in the page | Mail, tickets, contacts, agendas: a 320px list column beside a detail container. |
 | **Settings** | `settingsHref` | Settings screens: the sidebar swaps to a "< Settings" back row and the Settings nav; content is a centered 585px column of grouped cards. |
 | **Assistant** | the `assistant` prop | The chat panel at the right, beside any mode. |
+| **Locked** | the `locked` prop | A public or view-only page: the same shell with search, the switcher, the account block, the cog, History and "+" switched off, one tab, no assistant, nothing stored. |
 
 ## Shell rules
 
@@ -83,7 +86,7 @@ These rules live in the shared parts, so a page that uses them follows the rules
 
 ### Headers
 
-- **One header per container.** A container has one 42px header row, never two.
+- **One header per container.** A container has one 46px header row, never two.
 - A primary container (a page, a list column) shows a small title (13px, semibold) on the left and its actions on the right. **No breadcrumb, no subtitle.**
 - A page's `PageHeader` does not draw a second header inside a panel: its title fills the panel header and its actions move to the right of that row.
 - **Breadcrumb only in a detail opened from a list** (or a parent page). The breadcrumb replaces the title, and every parent crumb is a working link back. A top-level page never shows a breadcrumb. A detail may add a position counter ("2 / 5" with up and down).
@@ -96,6 +99,8 @@ These rules live in the shared parts, so a page that uses them follows the rules
 - Order inside the column: the toolbar (search, sort, filter, columns, then delete, edit, new at the right), the table, then the paging. The grid fills the column's height and only the table body scrolls, under a sticky header. Every row stays on one line.
 - A click on a row selects it. The header checkbox selects all rows when none are selected and clears the selection when any are.
 - A right click on a row opens the shell's menu: the screen's own `rowActions` first, then Select, Edit and Delete. Elsewhere the browser's menu shows.
+- Filters and search on a list screen may live in the page address: pass the grid a `view`, and put the filter controls in `filterBar`.
+- A control inside a grid cell cannot be reached with Tab or the arrow keys. Put its action in the row menu too, and give a row that holds a link an `onRowAction` (Enter on the row).
 - `emptyState` is what an empty table shows ("No customers yet."). When search matches nothing, the table says "No {noun} match." with a "Clear search" button.
 
 ### Cards and analytics
@@ -111,7 +116,9 @@ These rules live in the shared parts, so a page that uses them follows the rules
 
 - **No "sample data" labels on screen.** Demo data is marked in code comments only.
 - Copy: US spelling (color, license, organize), short and direct ("New project", not "Click here to create a new project").
-- A control that is shown but switched off says why: `ShellComingLater` (a button with `aria-disabled`, a tooltip on hover, focus and tap, and `aria-describedby`), or a menu item with `disabled` and a `description`.
+- A control that is shown but switched off says why: `ShellComingLater` (a button with `aria-disabled`, a tooltip on hover, focus and tap, and `aria-describedby`), or a menu item with `disabled` and a `description`. A control marked `aria-disabled` runs no handler.
+- A note on a marker that is not switched off (a "Changed" dot in a table) uses `TapTooltip`: the same hover, focus and tap behavior.
+- A locked shell is a display mode, not access control. A page with private data checks sign-in on the server.
 
 ### Surfaces and overlays
 

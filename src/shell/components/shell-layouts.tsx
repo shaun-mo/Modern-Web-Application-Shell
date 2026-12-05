@@ -221,7 +221,7 @@ function ShellPanelHeader({
   return (
     <header
       className={cn(
-        "border-border flex h-[42px] shrink-0 items-center gap-2 border-b",
+        "border-border flex h-[46px] shrink-0 items-center gap-2 border-b",
         inset === "list" ? "px-4" : "px-5 max-md:px-4",
       )}
     >

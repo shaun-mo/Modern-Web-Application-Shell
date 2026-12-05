@@ -17,6 +17,7 @@ import { cn } from "../lib/cn"
 import type { RenderLink } from "../lib/render-link"
 import {
   findActiveItem,
+  type ShellLock,
   type ShellNavAction,
   type ShellNavGroup,
   type ShellSwitcher,
@@ -59,6 +60,11 @@ type ShellSidebarProps = {
   navigate: (href: string) => void
   /** The logo at the left of the header row (drawn in currentColor). */
   logo: React.ReactNode
+  /**
+   * A locked shell (a public page). Search, the switcher, the account block
+   * and the cog are switched off and show `locked.reason`. Off by default.
+   */
+  locked?: ShellLock
 }
 
 const DOT_TONE = {
@@ -79,7 +85,7 @@ function SwitcherMenu({ switcher }: { switcher: ShellSwitcher }) {
       <Dropdown.Trigger
         aria-label={`${switcher.label}. Current: ${current.name}`}
         className={cn(
-          "bg-surface shadow-surface flex h-[30px] w-full items-center gap-2 rounded-[10px] px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus",
+          "bg-surface shadow-surface flex h-[34px] w-full items-center gap-2 rounded-[10px] px-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus",
           TOUCH_ROW,
         )}
       >
@@ -129,6 +135,29 @@ function SwitcherMenu({ switcher }: { switcher: ShellSwitcher }) {
   )
 }
 
+/**
+ * The switcher of a locked shell: the same row (mark, name, chevrons), but
+ * switched off. It opens no list, so no other application is named.
+ */
+function LockedSwitcher({ lock, label }: { lock: ShellLock; label: string }) {
+  return (
+    <ShellComingLater
+      label={`${label}. Current: ${lock.appName}`}
+      reason={lock.reason}
+      className={cn(
+        "bg-surface shadow-surface flex h-[34px] w-full cursor-not-allowed items-center gap-2 rounded-[10px] px-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus",
+        TOUCH_ROW,
+      )}
+    >
+      <ShellMark color={lock.mark.color} icon={lock.mark.icon} />
+      <span className="text-foreground min-w-0 flex-1 truncate text-[13px] font-semibold">
+        {lock.appName}
+      </span>
+      <ChevronsUpDown aria-hidden className="text-muted size-3 shrink-0" />
+    </ShellComingLater>
+  )
+}
+
 /** The row under a group ("New list"): a ghost button, outside the tree. */
 function ActionRow({
   action,
@@ -138,7 +167,7 @@ function ActionRow({
   Link: RenderLink
 }) {
   const className = cn(
-    "text-muted hover:text-foreground hover:bg-default/60 flex h-[26px] w-full items-center gap-[9px] rounded-lg px-[9px] text-left text-[13px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus [&_svg]:size-3.5 [&_svg]:shrink-0",
+    "text-muted hover:text-foreground hover:bg-default/60 flex h-[31px] w-full items-center gap-[13px] rounded-lg px-[10px] text-left text-[13px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus [&_svg]:size-[15px] [&_svg]:shrink-0",
     "aria-disabled:cursor-not-allowed aria-disabled:opacity-70 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted",
     "max-sm:min-h-11",
   )
@@ -272,11 +301,11 @@ function UserBlock({
   navigate: (href: string) => void
 }) {
   return (
-    <div className="flex h-10 items-center gap-1 max-sm:h-11">
+    <div className="flex h-11 items-center gap-1">
       <Dropdown>
         <Dropdown.Trigger
           className={cn(
-            "hover:bg-default/60 flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus",
+            "hover:bg-default/60 flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus",
             TOUCH_ROW,
           )}
         >
@@ -345,6 +374,46 @@ function UserBlock({
   )
 }
 
+/**
+ * The account block of a locked shell: a neutral guest over its detail
+ * ("Guest", "View only"), switched off, and a switched-off cog. No menu.
+ */
+function LockedUserBlock({ lock }: { lock: ShellLock }) {
+  return (
+    <div className="flex h-11 items-center gap-1">
+      <ShellComingLater
+        label="Account"
+        reason={lock.reason}
+        placement="top"
+        className={cn(
+          "flex h-11 min-w-0 flex-1 cursor-not-allowed items-center gap-2 rounded-lg px-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus",
+          TOUCH_ROW,
+        )}
+      >
+        <Avatar size="sm" className="size-6 shrink-0">
+          <Avatar.Fallback className="text-[10px]">{lock.guest.initials}</Avatar.Fallback>
+        </Avatar>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-foreground truncate text-[13px] leading-4 font-medium">
+            {lock.guest.name}
+          </span>
+          <span className="text-muted truncate text-[11.5px] leading-4">
+            {lock.guest.detail}
+          </span>
+        </span>
+      </ShellComingLater>
+      <ShellComingLater
+        label="Settings"
+        reason={lock.reason}
+        className={ICON_BUTTON}
+        placement="top"
+      >
+        <Settings aria-hidden />
+      </ShellComingLater>
+    </div>
+  )
+}
+
 function ShellSidebarBody({
   idPrefix,
   ...props
@@ -363,6 +432,7 @@ function ShellSidebarBody({
     settingsBack,
     navigate,
     logo,
+    locked,
   } = props
 
   return (
@@ -371,15 +441,23 @@ function ShellSidebarBody({
         {/* The logo starts on the switcher's left border and is as tall as
             the search icon (14px), centered on the same line. It draws in
             currentColor: dark in light mode, light in dark mode. */}
-        <div className="flex h-9 items-center justify-between gap-2">
+        <div className="flex h-10 items-center justify-between gap-2">
           <span className="text-foreground flex h-3.5 items-center [&_svg]:h-3.5 [&_svg]:w-auto">
             {logo}
           </span>
-          <ShellComingLater label="Search" reason={COMING_LATER} className={ICON_BUTTON}>
+          <ShellComingLater
+            label="Search"
+            reason={locked ? locked.reason : COMING_LATER}
+            className={ICON_BUTTON}
+          >
             <Search aria-hidden />
           </ShellComingLater>
         </div>
-        <SwitcherMenu switcher={switcher} />
+        {locked ? (
+          <LockedSwitcher lock={locked} label={switcher.label} />
+        ) : (
+          <SwitcherMenu switcher={switcher} />
+        )}
       </Sidebar.Header>
       <Sidebar.Content className="shell-sidebar-content">
         <nav
@@ -393,7 +471,7 @@ function ShellSidebarBody({
               <Link
                 href={settingsBack}
                 className={cn(
-                  "text-foreground hover:bg-default/60 mb-2 flex h-[26px] items-center gap-1.5 rounded-lg px-[7px] text-[13px] font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus",
+                  "text-foreground hover:bg-default/60 mb-2 flex h-[31px] items-center gap-1.5 rounded-lg px-[8px] text-[13px] font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus",
                   TOUCH_ROW,
                 )}
               >
@@ -422,12 +500,16 @@ function ShellSidebarBody({
         </nav>
       </Sidebar.Content>
       <Sidebar.Footer className="shell-sidebar-footer">
-        <UserBlock
-          user={user}
-          Link={Link}
-          settingsHref={settingsHref}
-          navigate={navigate}
-        />
+        {locked ? (
+          <LockedUserBlock lock={locked} />
+        ) : (
+          <UserBlock
+            user={user}
+            Link={Link}
+            settingsHref={settingsHref}
+            navigate={navigate}
+          />
+        )}
       </Sidebar.Footer>
     </>
   )
@@ -440,7 +522,7 @@ function ShellSidebar(props: ShellSidebarProps) {
       <Sidebar
         aria-label={props.appName}
         className="shell-sidebar"
-        style={{ "--sidebar-width": "196px" } as React.CSSProperties}
+        style={{ "--sidebar-width": "230px" } as React.CSSProperties}
       >
         <ShellSidebarBody {...props} idPrefix="" />
       </Sidebar>

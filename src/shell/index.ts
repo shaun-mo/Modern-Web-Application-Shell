@@ -1,10 +1,11 @@
 /**
  * The application shell: one entry point.
  *
- * Copy the whole `src/shell/` folder into another project, import its
- * stylesheet once (`src/shell/styles/shell.css`) and import everything else
- * from this file. Nothing in the folder imports from outside it, except npm
- * packages. See docs/using-the-shell.md.
+ * This folder is also the package `@shaun-mo/shell` (see `package.json`
+ * here). An app installs the package, or copies the whole folder, imports the
+ * stylesheet once (`styles/shell.css`) and imports everything else from this
+ * file. Nothing in the folder imports from outside it, except npm packages.
+ * See docs/using-the-shell.md.
  */
 
 // The shell and its layout parts.
@@ -29,6 +30,7 @@ export type {
   ShellEmptyAction,
   ShellFrame,
   ShellFrameRule,
+  ShellLock,
   ShellMode,
   ShellNavAction,
   ShellNavGroup,
@@ -41,6 +43,7 @@ export type {
 export { DEFAULT_ASSISTANT } from "./components/shell-assistant"
 export { ShellSettingsScreen } from "./components/shell-settings"
 export { ShellComingLater, COMING_LATER } from "./components/shell-context"
+export { TapTooltip } from "./components/tap-tooltip"
 
 // Page parts.
 export { PageHeader } from "./components/page-header"
@@ -61,6 +64,8 @@ export type {
   DataGridCrud,
   DataGridField,
   DataGridProps,
+  DataGridSort,
+  DataGridView,
 } from "./components/data-grid"
 export { ContextMenuArea } from "./components/context-menu"
 export type { ContextMenuItem } from "./components/context-menu"
@@ -75,12 +80,15 @@ export { cn } from "./lib/cn"
 export type { RenderLink } from "./lib/render-link"
 export { pathOf } from "./lib/shell-nav"
 
+/** `Omit` that keeps each member of a union apart. */
+type OmitEach<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
+
 /**
  * Everything an application describes about itself, kept in one file
  * (`src/shell.config.tsx` in this starter). The router parts (`pathname`,
  * `Link`, `navigate`) are passed by the app frame at render time.
  */
-export type ShellConfig = Omit<
+export type ShellConfig = OmitEach<
   import("./components/shell").ShellProps,
   "pathname" | "location" | "Link" | "navigate" | "children"
 >

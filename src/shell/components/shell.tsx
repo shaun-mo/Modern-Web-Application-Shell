@@ -18,6 +18,7 @@ import {
   type ShellAssistant,
   type ShellFrame,
   type ShellFrameRule,
+  type ShellLock,
   type ShellNavGroup,
   type ShellSwitcher,
   type ShellUser,
@@ -70,14 +71,10 @@ import {
  * its `navigate` (router.push) and the current path.
  */
 
-type ShellProps = {
-  /** The product or application name: the sidebar's label and the tab
-   *  label of an unknown page. */
-  appName: string
+type ShellCommonProps = {
   nav: ShellNavGroup[]
   /** Show the heading of each labeled nav group. On by default. */
   navLabels?: boolean
-  user: ShellUser
   /** The path that picks the active nav row (an app may map /viewer/* to /files). */
   pathname: string
   /** The real path, for tabs and history. Defaults to `pathname`. */
@@ -109,6 +106,25 @@ type ShellProps = {
   logo?: React.ReactNode
   children: React.ReactNode
 }
+
+type ShellAppProps = ShellCommonProps & {
+  /** The product or application name: the sidebar's label and the tab
+   *  label of an unknown page. */
+  appName: string
+  user: ShellUser
+}
+
+type ShellLockedProps = ShellCommonProps & { locked: ShellLock }
+
+/**
+ * An application passes `appName` and `user`. A public or view-only page
+ * passes `locked` instead: no user, and every control except its own nav
+ * rows, the theme switch and the phone menu is switched off. `locked` is off
+ * by default.
+ */
+type ShellProps =
+  | (ShellAppProps & { locked?: undefined })
+  | (ShellLockedProps & { appName?: undefined; user?: undefined })
 
 function useWideScreen() {
   return React.useSyncExternalStore(
@@ -144,7 +160,7 @@ function ShellRoot({
   storageKey: storageKeyProp,
   logo,
   children,
-}: ShellProps) {
+}: ShellAppProps) {
   const location = locationProp ?? pathname
   const home = homeProp ?? defaultHome(nav)
   const storageKey = storageKeyProp ?? appName
@@ -387,7 +403,7 @@ function ShellRoot({
         }
       >
         <CloseSheetOnNavigate location={location} />
-        <div className="flex h-full min-h-0 pr-4 pb-[15px] pl-1.5 max-md:p-0">
+        <div className="flex h-full min-h-0 pr-5 pb-[18px] pl-1.5 max-md:p-0">
           <div className="h-full min-h-0 min-w-0 flex-1">{content}</div>
           {assistant ? (
             <ShellAssistantColumn
@@ -429,8 +445,134 @@ function CloseSheetOnNavigate({ location }: { location: string }) {
   return null
 }
 
+/**
+ * The locked shell of a public page. It shares the sidebar, the strip and
+ * the layout parts with `ShellRoot`, but it holds no session (no tabs,
+ * history or recent pages in storage), shows one tab, has no assistant, and
+ * names no other application or person.
+ */
+function LockedShellRoot({
+  locked,
+  nav,
+  navLabels = true,
+  pathname,
+  location: locationProp,
+  Link,
+  navigate = fullLoad,
+  home: homeProp,
+  frames,
+  homeFrame = "panel",
+  switcher: switcherProp,
+  logo,
+  children,
+}: ShellLockedProps) {
+  const appName = locked.appName
+  const location = locationProp ?? pathname
+  const home = homeProp ?? defaultHome(nav)
+  const rules = React.useMemo(
+    () => frameRules(frames, nav, home, homeFrame),
+    [frames, nav, home, homeFrame],
+  )
+  const mode = frameFor(location, rules, undefined)
+  const described = describePage(location, pathname, nav, undefined, appName)
+  const page = React.useMemo(
+    () => ({ label: described.label, navHref: described.navHref }),
+    [described.label, described.navHref],
+  )
+  const path = pathOf(location)
+  const context = React.useMemo(
+    () => ({ appName, home, Link, navigate, page, location: path, nav }),
+    [appName, home, Link, navigate, page, path, nav],
+  )
+  // No list behind the switcher: the locked switcher names only this page.
+  // Only the label of a passed switcher is used (the row's accessible name).
+  const switcherLabel = switcherProp?.label ?? appName
+  const switcher = React.useMemo<ShellSwitcher>(
+    () => ({ label: switcherLabel, currentId: "", entries: [] }),
+    [switcherLabel],
+  )
+  const homeItem = findItemByHref(nav, pathOf(home))
+  const tabs = [
+    {
+      id: pathOf(home),
+      href: home,
+      label: appName,
+      icon: homeItem?.icon ?? <File />,
+      active: path === pathOf(home),
+    },
+  ]
+
+  let content: React.ReactNode
+  if (mode === "bare") content = <ShellBare>{children}</ShellBare>
+  else if (mode === "custom") content = children
+  else content = <ShellPanel header={<ShellPanelHeader />}>{children}</ShellPanel>
+
+  return (
+    <ShellContext.Provider value={context}>
+      <AppLayout
+        className="shell-root bg-background"
+        scrollMode="content"
+        sidebarCollapsible="none"
+        sidebarVariant="inset"
+        toggleShortcut={false}
+        navigate={navigate}
+        sidebar={
+          <ShellSidebar
+            appName={appName}
+            nav={nav}
+            navLabels={navLabels}
+            highlightPath={pathname}
+            user={{ name: locked.guest.name, email: "", initials: locked.guest.initials }}
+            Link={Link}
+            switcher={switcher}
+            settingsMode={false}
+            settingsNav={[]}
+            settingsBack={home}
+            navigate={navigate}
+            logo={
+              logo ?? (
+                <span className="text-[13px] leading-none font-semibold">{appName}</span>
+              )
+            }
+            locked={locked}
+          />
+        }
+        navbar={
+          <ShellTopStrip
+            Link={Link}
+            tabs={tabs}
+            canBack={false}
+            canForward={false}
+            onBack={() => {}}
+            onForward={() => {}}
+            onCloseTab={() => {}}
+            onNewTab={() => {}}
+            recent={[]}
+            onRecent={() => {}}
+            assistant={null}
+            locked={{ reason: locked.reason }}
+          />
+        }
+      >
+        <CloseSheetOnNavigate location={location} />
+        <div className="flex h-full min-h-0 pr-5 pb-[18px] pl-1.5 max-md:p-0">
+          <div className="h-full min-h-0 min-w-0 flex-1">{content}</div>
+        </div>
+      </AppLayout>
+    </ShellContext.Provider>
+  )
+}
+
 /** Light is the default; the device's dark setting is ignored. */
 function Shell(props: ShellProps) {
+  if (props.locked) {
+    // A public page: the same light default, and no "d" hotkey.
+    return (
+      <ThemeProvider defaultTheme="light" enableSystem={false} hotkey={false}>
+        <LockedShellRoot {...props} />
+      </ThemeProvider>
+    )
+  }
   return (
     <ThemeProvider defaultTheme="light" enableSystem={false}>
       <ShellRoot {...props} />
@@ -459,6 +601,7 @@ export type {
   ShellDotTone,
   ShellFrame,
   ShellFrameRule,
+  ShellLock,
   ShellMode,
   ShellNavAction,
   ShellNavGroup,

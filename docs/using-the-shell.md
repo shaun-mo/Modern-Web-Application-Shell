@@ -10,6 +10,8 @@ import { Shell, Page, PageHeader, DataGrid, ShellSplit } from "@/shell"
 
 `@/shell` maps to `src/shell/index.ts`. If you copy the folder into a project without that path alias, import from the folder's relative path instead.
 
+A project that installs the package imports the same names from `@shaun-mo/shell`, and the stylesheet from `@shaun-mo/shell/shell.css`. See [src/shell/README.md](../src/shell/README.md).
+
 ## 1. How the pieces fit
 
 ```
@@ -45,6 +47,28 @@ src/app/layout.tsx          imports globals.css (which imports src/shell/styles/
 | `storageKey` | `string` | `appName` | Names the stored tabs (`sessionStorage` key `app-shell.v1:<key>`). Give each app on one domain its own key. |
 
 `ShellConfig` (exported) is `ShellProps` without the router parts and `children`, the type of `shellConfig`.
+
+### A locked shell (a public or view-only page)
+
+Pass `locked` in place of `appName` and `user`. The page shows the shell, but every control except its own nav rows, the theme switch and the phone menu is switched off and shows `reason`. There is no switcher list, no user menu, no assistant, one tab, no `d` hotkey, and nothing is stored. `homeFrame` defaults to `"panel"`.
+
+```tsx
+<Shell
+  locked={{
+    appName: "Listings",
+    mark: { color: "#eab308", icon: Globe },
+    reason: "Sign in to use this.",
+    guest: { name: "Guest", detail: "View only", initials: "G" },
+  }}
+  nav={NAV}
+  pathname={pathname}
+  Link={Link}
+>
+  {children}
+</Shell>
+```
+
+A locked shell switches controls off on screen. It is not access control: a page that holds private data still checks sign-in on the server.
 
 ## 3. Navigation config
 
@@ -225,7 +249,7 @@ Or place `ShellEmptyState` anywhere: `primary` and `secondary` default to Home a
 | Part | Use |
 |---|---|
 | `ShellPanel` | One white container. `header` (a `ShellPanelHeader`), `scroll` (false if the child manages its own scrolling). |
-| `ShellPanelHeader` | The 42px header row: `title` or `crumbs`, `position`, `actions`, `onBack`, `inset` (`"list"` or `"detail"`). With no title and no crumbs it shows the nav row's label, or a crumb back to the row on a page below it. |
+| `ShellPanelHeader` | The 46px header row: `title` or `crumbs`, `position`, `actions`, `onBack`, `inset` (`"list"` or `"detail"`). With no title and no crumbs it shows the nav row's label, or a crumb back to the row on a page below it. |
 | `ShellBare` | The bare scrolling column (the shell uses it for bare mode). |
 | `ShellSplit` | List (320px) and detail, 7px apart; one at a time below 1024px. |
 | `ShellEmptyState`, `ShellEmptyDetail` | The full-size dashed empty state. |
@@ -233,6 +257,7 @@ Or place `ShellEmptyState` anywhere: `primary` and `secondary` default to Home a
 | `BreadcrumbLine` | The breadcrumb alone. |
 | `useShell()` | The shell's context: `appName`, `home`, `Link`, `navigate`, `page`, `location`, `nav`. |
 | `ShellComingLater` | A switched-off button that says why. |
+| `TapTooltip` | A small button that shows a note on hover, focus and tap: a marker in a table cell. |
 | `Page`, `PageHeader`, `HomeGrid`, `ListCard`, `ListRow`, `StatusPill`, `SectionPlaceholder` | Page parts. |
 | `StatTile`, `ChartCard`, `BarChart`, `LineChart`, `BarList` | Analytics parts. |
 | `DataGrid`, `ActionButton`, `ContextMenuArea` | Data parts. |
@@ -286,6 +311,9 @@ Column fields: `id`, `header`, `cell(row)`, `sortValue(row)` (return `null`, not
 - Saving: in `onRowsChange`, compare with the previous rows and call your API, or handle each change in your own form and pass fresh `rows`.
 - Loading and errors: render your loading state or error state in place of the grid while the data loads or fails; the grid shows only its empty and no-match states.
 - The grid pages on the client (`pageSize`, default 25). For very large data, page and filter on your server and pass one page of `rows`.
+- `view`: the screen owns search and sort (for example in the page address, so a reload or a shared link shows the same list). Pass `{ search, onSearchChange, sort, onSortChange, clear? }` and rows that are already searched, filtered and sorted. The grid then draws them in the order given and returns to page 1 when `rows` changes.
+- `filterBar`: a second toolbar row under the search row, for the screen's own filter controls.
+- `onRowAction(row)`: runs on Enter on a focused row, never on a mouse press or a tap. A control inside a cell cannot be reached with Tab or the arrow keys, so give a row that holds a link an `onRowAction`, and put the link in the row menu too.
 
 ### File tree
 
@@ -312,3 +340,4 @@ The shape follows a common cloud-drive item (Microsoft Graph `driveItem`), so a 
 - In a server component, use HeroUI's class names (`button button--primary button--sm`, `chip chip--soft`); HeroUI's interactive components need `"use client"`.
 - Below 640px give every control you add `max-sm:min-h-11` (and `max-sm:min-w-11` for icon buttons).
 - Add app-only CSS to `src/app/globals.css` after the shell import.
+- `styles/shell.css` loads Tailwind, the HeroUI theme, the HeroUI Pro stylesheet and the shell's rules. An app that already loads the first three in its own stylesheet imports `styles/shell-rules.css` alone, after them, and adds a Tailwind `@source` line for the shell's folder.

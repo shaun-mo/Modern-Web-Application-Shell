@@ -118,6 +118,23 @@ type DataGridCrud<T> = {
   blank: () => T
 }
 
+/** A sort the screen holds: a column id and a direction. */
+type DataGridSort = { column: string; direction: "ascending" | "descending" }
+
+/**
+ * "The screen owns the view": the screen holds the search text and the sort
+ * (for example in the page address) and hands over rows already searched,
+ * filtered and sorted. The grid draws them in the order given.
+ */
+type DataGridView = {
+  search: string
+  onSearchChange: (value: string) => void
+  sort: DataGridSort | null
+  onSortChange: (sort: DataGridSort) => void
+  /** With no rows, this button replaces "Clear search". */
+  clear?: { label: string; onClear: () => void }
+}
+
 type DataGridProps<T> = {
   /** What the table holds, for screen readers: "Projects". */
   label: string
@@ -152,6 +169,21 @@ type DataGridProps<T> = {
    * Without it, an empty table shows the no-match message.
    */
   emptyState?: React.ReactNode
+  /**
+   * The screen owns search and sort. The grid then does not search, filter
+   * or sort `rows`; it shows `view.search`, draws the arrow for `view.sort`
+   * and reports presses. It returns to page 1 whenever `rows` changes.
+   * Without it the grid holds its own view.
+   */
+  view?: DataGridView
+  /** A second toolbar row, directly under the search row, above the table. */
+  filterBar?: React.ReactNode
+  /**
+   * Enter on a focused row runs this: the keyboard's way to a link the row
+   * holds, because the grid moves focus by cell, not into a cell. A mouse
+   * press or a tap does not run it. Without it, Enter does nothing.
+   */
+  onRowAction?: (row: T) => void
   className?: string
 }
 
@@ -375,8 +407,32 @@ function DataGrid<T extends object>({
   noun = "rows",
   rowActions,
   emptyState,
+  view,
+  filterBar,
+  onRowAction,
   className,
 }: DataGridProps<T>) {
+  // True after Enter on a row until the next pointer press or other key, so a
+  // press with the pointer never runs `onRowAction`. Listens only when the
+  // screen passes `onRowAction`.
+  const enterOnRow = React.useRef(false)
+  const hasRowAction = onRowAction != null
+  React.useEffect(() => {
+    if (!hasRowAction) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as Element | null
+      enterOnRow.current = event.key === "Enter" && !!target?.closest("tbody tr")
+    }
+    const onPointerDown = () => {
+      enterOnRow.current = false
+    }
+    document.addEventListener("keydown", onKeyDown, true)
+    document.addEventListener("pointerdown", onPointerDown, true)
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true)
+      document.removeEventListener("pointerdown", onPointerDown, true)
+    }
+  }, [hasRowAction])
   // The grid holds its own copy of the rows, so create, edit and delete show
   // at once. A new `rows` prop replaces the copy.
   const [data, setData] = React.useState<T[]>(rows)
@@ -390,9 +446,25 @@ function DataGrid<T extends object>({
   // "Clear search" puts the keyboard back in the search box.
   const searchInput = React.useRef<HTMLInputElement>(null)
   const [page, setPage] = React.useState(0)
-  const [sort, setSort] = React.useState<SortDescriptor | undefined>(
+  const [ownSort, setOwnSort] = React.useState<SortDescriptor | undefined>(
     defaultSort,
   )
+  // With `view`, the screen holds the sort; the grid only reports presses.
+  const sort: SortDescriptor | undefined = view ? (view.sort ?? undefined) : ownSort
+  const setSort = (next: SortDescriptor) => {
+    if (view) {
+      view.onSortChange({ column: String(next.column), direction: next.direction })
+      setPage(0)
+    } else {
+      setOwnSort(next)
+    }
+  }
+  // With `view`, new rows (a new search, filter or sort) start at page 1.
+  const [viewRows, setViewRows] = React.useState(rows)
+  if (view && viewRows !== rows) {
+    setViewRows(rows)
+    setPage(0)
+  }
   // Filter menu: for each column, the values that are switched on. A column
   // with nothing switched on does not filter.
   const [filters, setFilters] = React.useState<Record<string, Set<string>>>(
@@ -434,6 +506,8 @@ function DataGrid<T extends object>({
   }
 
   const filtered = React.useMemo(() => {
+    // The screen has already searched and filtered the rows.
+    if (view) return data
     const q = query.trim().toLowerCase()
     return data.filter((row) => {
       if (q && searchText && !searchText(row).toLowerCase().includes(q)) {
@@ -446,11 +520,12 @@ function DataGrid<T extends object>({
       }
       return true
     })
-  }, [data, query, searchText, filters, columns])
+  }, [data, query, searchText, filters, columns, view])
 
   const sorted = React.useMemo(() => {
     const column = columns.find((c) => c.id === sort?.column)
-    if (!sort || !column?.sortValue) return filtered
+    // The screen has already sorted the rows.
+    if (view || !sort || !column?.sortValue) return filtered
     const value = column.sortValue
     const dir = sort.direction === "descending" ? -1 : 1
     return [...filtered].sort((a, b) => {
@@ -462,7 +537,7 @@ function DataGrid<T extends object>({
       if (typeof x === "number" && typeof y === "number") return (x - y) * dir
       return String(x).localeCompare(String(y)) * dir
     })
-  }, [filtered, sort, columns])
+  }, [filtered, sort, columns, view])
 
   const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize))
   const current = Math.min(page, pageCount - 1)
@@ -566,12 +641,13 @@ function DataGrid<T extends object>({
       {/* Search on the left, actions on the right, directly above the
           table. */}
       <div className="flex flex-wrap items-center gap-2">
-        {searchText ? (
+        {searchText || view ? (
           <SearchField
             aria-label={"Search " + noun}
-            value={query}
+            value={view ? view.search : query}
             onChange={(value) => {
-              setQuery(value)
+              if (view) view.onSearchChange(value)
+              else setQuery(value)
               setPage(0)
             }}
             className="w-full sm:w-[280px]"
@@ -783,6 +859,8 @@ function DataGrid<T extends object>({
         </div>
       </div>
 
+      {filterBar}
+
       {/* The table core is HeroUI Pro `DataGrid` in its default look. It gets
           the rows already filtered, sorted and paged by the code above, and a
           controlled sort descriptor, so it never sorts them itself (empty
@@ -807,6 +885,15 @@ function DataGrid<T extends object>({
           // column, so Pro never sorts the rows.
           sortDescriptor={sort ?? NO_SORT}
           onSortChange={setSort}
+          {...(onRowAction
+            ? {
+                onRowAction: (key: string | number) => {
+                  if (!enterOnRow.current) return
+                  const row = data.find((r) => getRowId(r) === String(key))
+                  if (row) onRowAction(row)
+                },
+              }
+            : {})}
           selectionMode={selectable ? "multiple" : "none"}
           showSelectionCheckboxes={selectable}
           // A click anywhere on a row selects it, the same as its checkbox.
@@ -847,6 +934,21 @@ function DataGrid<T extends object>({
             className={cn("button button--outline button--sm", TOUCH_ROW)}
           >
             Clear search
+          </button>
+        </div>
+      ) : null}
+      {view?.clear && sorted.length === 0 ? (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              view.clear!.onClear()
+              setPage(0)
+              searchInput.current?.focus()
+            }}
+            className={cn("button button--outline button--sm", TOUCH_ROW)}
+          >
+            {view.clear.label}
           </button>
         </div>
       ) : null}
@@ -965,4 +1067,11 @@ function DataGrid<T extends object>({
 }
 
 export { ActionButton, DataGrid }
-export type { DataGridColumn, DataGridCrud, DataGridField, DataGridProps }
+export type {
+  DataGridColumn,
+  DataGridCrud,
+  DataGridField,
+  DataGridProps,
+  DataGridSort,
+  DataGridView,
+}

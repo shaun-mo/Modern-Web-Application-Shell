@@ -26,6 +26,7 @@ Run the type check, lint and tests before you say a change is done. Use `bun`, n
 ## Where things live
 
 - `src/shell/`: the shell. It imports only npm packages, never files outside itself, so it can be copied. Import it through `src/shell/index.ts` (`@/shell`).
+- `src/shell/package.json`: the same folder is the package `@shaun-mo/shell` (GitHub Packages, private). It ships TypeScript source; test files stay out. `src/shell/README.md` is the package page.
 - `src/shell.config.tsx`: the app's name, logo, switcher, nav, user, assistant, home and settings.
 - `src/app/`: routes. `src/components/`: app parts. `src/data/demo.ts`: invented demo data.
 
@@ -44,3 +45,5 @@ Run the type check, lint and tests before you say a change is done. Use `bun`, n
 - Never commit a secret: no tokens, no `.env` files with values, no `.npmrc` or `bunfig.toml` with auth. `HEROUI_AUTH_TOKEN` is read from the environment only. Never print it.
 - Never add analytics, tracking or an outside service without the owner's approval.
 - Never push or change repository settings unless the owner asks.
+- Never publish the package unless the owner asks. Before a publish, raise `version` in `src/shell/package.json` (a change that breaks an app's code raises the first number), run the type check, lint and tests, and run `bun pm pack --dry-run` in `src/shell/` to read the file list.
+- Never add a package to `src/shell/` imports without adding it to `peerDependencies` in `src/shell/package.json`.

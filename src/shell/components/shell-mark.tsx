@@ -23,7 +23,7 @@ function ShellMark({
       aria-hidden
       style={{ backgroundColor: color }}
       className={cn(
-        "flex size-4 shrink-0 items-center justify-center rounded-[4px] text-white",
+        "flex size-[18px] shrink-0 items-center justify-center rounded-[5px] text-white",
         className,
       )}
     >

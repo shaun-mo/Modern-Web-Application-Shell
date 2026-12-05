@@ -18,7 +18,7 @@ import { useTheme } from "next-themes"
 
 import { cn } from "../lib/cn"
 import type { RenderLink } from "../lib/render-link"
-import { ICON_BUTTON, TOUCH_ROW, useMounted } from "./shell-context"
+import { ICON_BUTTON, ShellComingLater, TOUCH_ROW, useMounted } from "./shell-context"
 
 /**
  * The 36px strip above the content, on the ground:
@@ -61,6 +61,13 @@ type ShellTopStripProps = {
   } | null
   /** The assistant button, so closing the panel returns focus to it. */
   assistantButtonRef?: React.Ref<HTMLButtonElement>
+  /**
+   * A locked shell (a public page): the recent-pages clock and the new-tab
+   * "+" are switched off and show `reason`; tabs have no close button.
+   * Back and Forward stay switched off through `canBack` / `canForward`.
+   * Off by default.
+   */
+  locked?: { reason: string }
 }
 
 /** Light or dark. One button: it shows the mode a press will switch to. */
@@ -131,10 +138,13 @@ function Tab({
   tab,
   Link,
   onClose,
+  closable = true,
 }: {
   tab: ShellStripTab
   Link: RenderLink
   onClose: () => void
+  /** Off in a locked shell: the one tab cannot be closed. */
+  closable?: boolean
 }) {
   const ref = React.useRef<HTMLLIElement>(null)
   React.useEffect(() => {
@@ -145,7 +155,7 @@ function Tab({
     <li
       ref={ref}
       className={cn(
-        "group relative flex h-[26px] w-[159px] min-w-24 shrink items-center rounded-lg transition-[background-color,box-shadow,color] duration-200 ease-out",
+        "group relative flex h-[30px] w-[185px] min-w-[110px] shrink items-center rounded-lg transition-[background-color,box-shadow,color] duration-200 ease-out",
         tab.active
           ? "bg-surface shadow-surface text-foreground"
           : "text-muted hover:bg-default/60 hover:text-foreground",
@@ -169,19 +179,21 @@ function Tab({
           className="bg-accent pointer-events-none absolute right-[13px] size-1.5 rounded-full group-focus-within:opacity-0 group-hover:opacity-0"
         />
       ) : null}
-      <button
-        type="button"
-        aria-label={"Close " + tab.label}
-        onClick={onClose}
-        className={cn(
-          "text-muted hover:text-foreground hover:bg-default absolute right-2 flex size-4 items-center justify-center rounded-[4px] outline-none focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-focus after:absolute after:-inset-1 after:content-[''] [&_svg]:size-3",
-          tab.active && !tab.unread
-            ? "opacity-100"
-            : "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100",
-        )}
-      >
-        <X aria-hidden />
-      </button>
+      {closable ? (
+        <button
+          type="button"
+          aria-label={"Close " + tab.label}
+          onClick={onClose}
+          className={cn(
+            "text-muted hover:text-foreground hover:bg-default absolute right-2 flex size-4 items-center justify-center rounded-[4px] outline-none focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-focus after:absolute after:-inset-1 after:content-[''] [&_svg]:size-3",
+            tab.active && !tab.unread
+              ? "opacity-100"
+              : "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100",
+          )}
+        >
+          <X aria-hidden />
+        </button>
+      ) : null}
     </li>
   )
 }
@@ -199,9 +211,10 @@ function ShellTopStrip({
   onRecent,
   assistant,
   assistantButtonRef,
+  locked,
 }: ShellTopStripProps) {
   return (
-    <div className="flex h-9 min-w-0 items-center gap-0.5 pr-4 pl-1.5 max-md:h-[52px] max-md:gap-1 max-md:px-2">
+    <div className="flex h-10 min-w-0 items-center gap-0.5 pr-5 pl-1.5 max-md:h-[52px] max-md:gap-1 max-md:px-2">
       <AppLayout.MenuToggle
         aria-label="Open menu"
         // Phone only. Pro hides it with `display: none`, but the utility
@@ -231,7 +244,17 @@ function ShellTopStrip({
         <ArrowRight aria-hidden />
       </button>
       <span className="md:ml-2">
-        <HistoryMenu recent={recent} onRecent={onRecent} />
+        {locked ? (
+          <ShellComingLater
+            label="Recent pages"
+            reason={locked.reason}
+            className={ICON_BUTTON}
+          >
+            <Clock aria-hidden />
+          </ShellComingLater>
+        ) : (
+          <HistoryMenu recent={recent} onRecent={onRecent} />
+        )}
       </span>
       <span aria-hidden className="bg-border mx-2.5 h-4 w-px shrink-0 max-md:hidden" />
       <ul
@@ -244,17 +267,28 @@ function ShellTopStrip({
             tab={tab}
             Link={Link}
             onClose={() => onCloseTab(tab.id)}
+            closable={!locked}
           />
         ))}
         <li className="flex shrink-0">
-          <button
-            type="button"
-            aria-label="New tab"
-            onClick={onNewTab}
-            className={ICON_BUTTON}
-          >
-            <Plus aria-hidden />
-          </button>
+          {locked ? (
+            <ShellComingLater
+              label="New tab"
+              reason={locked.reason}
+              className={ICON_BUTTON}
+            >
+              <Plus aria-hidden />
+            </ShellComingLater>
+          ) : (
+            <button
+              type="button"
+              aria-label="New tab"
+              onClick={onNewTab}
+              className={ICON_BUTTON}
+            >
+              <Plus aria-hidden />
+            </button>
+          )}
         </li>
       </ul>
       <span className="flex-1 md:hidden" />
@@ -269,7 +303,7 @@ function ShellTopStrip({
             aria-expanded={assistant.open}
             onClick={assistant.onToggle}
             className={cn(
-              "text-foreground flex h-[26px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus [&_svg]:size-3.5",
+              "text-foreground flex h-[30px] items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus [&_svg]:size-3.5",
               assistant.open ? "bg-default" : "bg-surface shadow-surface hover:bg-default/60",
               "max-md:size-11 max-md:justify-center max-md:px-0",
             )}

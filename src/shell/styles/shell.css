@@ -2,6 +2,10 @@
  * The application shell stylesheet. Import it once, from the app's root
  * layout (here: src/app/globals.css). Do not load another theme next to it.
  *
+ * It loads Tailwind, the HeroUI theme and the HeroUI Pro stylesheet, then
+ * the shell's own rules (shell-rules.css). An app that already loads
+ * Tailwind and HeroUI in its own stylesheet imports shell-rules.css alone.
+ *
  * HeroUI v3 default theme, plus the HeroUI Pro stylesheet, a flat gray
  * ground, white panels, one blue accent. No blur, no glass.
  *
@@ -13,173 +17,11 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 @import "@heroui-pro/react/css" layer(components);
+@import "./shell-rules.css";
 
 @custom-variant dark (&:is(.dark *));
 
-/* Scan the app (and this folder) for class names. */
-@source "../../";
-
-/* The scroll rule: the shell never scrolls, in either direction, at any
-   width. The page and the body are clipped to the window; only a container's
-   own body (a panel, the bare page column, the sidebar list, the
-   assistant's conversation) scrolls. Unlayered, so nothing can undo it. */
-html:has(.shell-root),
-html:has(.shell-root) body {
-    height: 100%;
-    overflow: hidden;
-    overscroll-behavior: none;
-}
-
-@layer components {
-    /* A white card on the ground or in a panel. */
-    .app-card {
-        background: var(--surface);
-        border: 1px solid color-mix(in oklab, var(--foreground) 6%, transparent);
-        border-radius: 16px;
-        box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
-    }
-
-    /* ------------------------------------------------------------------
-     * The Shell (src/shell/components/shell*.tsx) on Pro `AppLayout`
-     * and `Sidebar`. Sizes:
-     * rows 26 + 2, icon 14 at 9, label at 32.5, count 11 from the right.
-     * The phone sheet is portalled, so these rules hang on `.shell-sidebar`
-     * (on both the desktop sidebar and the sheet), not on `.shell-root`.
-     * ------------------------------------------------------------------ */
-
-    /* The panel header's title: a page's PageHeader fills the slot; until
-       it does, the shell's own title after it shows. */
-    .shell-title-slot:not(:empty) + .shell-title-default {
-        display: none;
-    }
-
-    .shell-root .app-layout__header {
-        background: var(--background);
-    }
-
-    /* Pro makes the scrolling content a tab stop (so the keyboard can
-       scroll it) but removes its outline. Give it the focus ring back. */
-    /* The repeated class outranks Pro's own rule. */
-    .shell-root .app-layout__main.app-layout__main.app-layout__main:focus-visible {
-        outline: 2px solid var(--focus);
-        outline-offset: -2px;
-    }
-
-    .shell-sidebar .sidebar__header.shell-sidebar-header {
-        gap: 3px;
-        padding: 0 12px;
-    }
-
-    .shell-sidebar .sidebar__content.shell-sidebar-content {
-        gap: 0;
-        padding: 9.5px 12px 0;
-    }
-
-    .shell-sidebar .sidebar__footer.shell-sidebar-footer {
-        padding: 8px 12px 15px;
-    }
-
-    .shell-sidebar .shell-nav-group {
-        gap: 0;
-    }
-
-    .shell-sidebar .shell-nav-group + .shell-nav-group {
-        margin-top: 0;
-    }
-
-    .shell-sidebar .sidebar__menu {
-        gap: 2px;
-    }
-
-    /* Group heading: 11/500 muted, sentence case, 22 below the last row's
-       edge to its center and 13.5 from its center to the next row. */
-    .shell-sidebar .sidebar__group-label.shell-nav-heading {
-        padding: 15.5px 9px 7px;
-        font-size: 11px;
-        line-height: 13px;
-        letter-spacing: 0;
-        text-transform: none;
-    }
-
-    .shell-sidebar .sidebar__menu-item-content {
-        min-height: 26px;
-        gap: 9.5px;
-        padding-block: 0;
-        padding-inline: 9px 11px;
-        border-radius: 8px;
-        /* The old row fades out; a new hover shows at once. */
-        transition: background-color 200ms ease-out;
-    }
-
-    @media (hover: hover) {
-        .shell-sidebar .sidebar__menu-item:hover .sidebar__menu-item-content,
-        .shell-sidebar
-            .sidebar__menu-item[data-hovered="true"]
-            .sidebar__menu-item-content {
-            background-color: color-mix(in oklab, var(--default) 60%, transparent);
-            transition-duration: 0s;
-        }
-    }
-
-    .shell-sidebar
-        .sidebar__menu-item[data-current="true"]
-        .sidebar__menu-item-content {
-        background-color: var(--default);
-    }
-
-    .shell-sidebar .sidebar__menu-icon {
-        width: 14px;
-        height: 14px;
-    }
-
-    .shell-sidebar .sidebar__menu-icon svg {
-        width: 14px;
-        height: 14px;
-    }
-
-    .shell-sidebar .sidebar__menu-label {
-        font-size: 13px;
-        font-weight: 500;
-        gap: 6px;
-    }
-
-    .shell-sidebar .sidebar__menu-chip,
-    .shell-sidebar
-        .sidebar__menu-item[data-current="true"]
-        .sidebar__menu-chip {
-        font-size: 11px;
-        color: var(--muted);
-    }
-
-    /* The DataGrid on Pro: its selection checkboxes take no class, so on
-       phones each gets a 44px invisible hit area here. */
-    @media (width < 40rem) {
-        .data-grid__selection-cell [data-slot="checkbox-content"],
-        .data-grid__selection-column [data-slot="checkbox-content"] {
-            position: relative;
-        }
-        .data-grid__selection-cell [data-slot="checkbox-content"]::after,
-        .data-grid__selection-column [data-slot="checkbox-content"]::after {
-            content: "";
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 44px;
-            height: 44px;
-            transform: translate(-50%, -50%);
-        }
-    }
-
-    /* Phone: every row 44 high. */
-    @media (width < 40rem) {
-        .shell-sidebar .sidebar__menu-item-content {
-            min-height: 44px;
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .shell-sidebar .sidebar__menu-item-content {
-            transition: none;
-        }
-    }
-}
+/* Scan the shell's own files for class names. This line is needed when the
+   shell is installed as a package: Tailwind does not scan node_modules by
+   itself. The app's own files are found without it. */
+@source "../";

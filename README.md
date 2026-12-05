@@ -2,7 +2,7 @@
 
 A starter for web applications that run inside a reusable application shell: a Linear-style layout with a sidebar, a top strip with history and tabs, content containers on a flat gray ground, and an assistant panel on the right.
 
-Start a new project from this repository, or copy the `src/shell/` folder into an existing Next.js project.
+Start a new project from this repository, install the shell as a package (`@shaun-mo/shell`), or copy the `src/shell/` folder into an existing Next.js project.
 
 ## What you get
 
@@ -51,6 +51,10 @@ bun run dev
 3. Replace the demo pages in `src/app/` and the invented data in `src/data/demo.ts`.
 4. Read [DESIGN.md](DESIGN.md) before you build a screen. It holds the shell rules.
 
+## Install the shell as a package
+
+The `src/shell/` folder is also the private package `@shaun-mo/shell` on GitHub Packages. An app that installs it gets each new version of the shell with `bun update @shaun-mo/shell`, with no copied files. The steps are in [src/shell/README.md](src/shell/README.md).
+
 ## Copy the shell into another project
 
 The `src/shell/` folder is self-contained: it imports only npm packages, never files outside itself.
@@ -73,6 +77,7 @@ src/
     lib/                 pure logic (navigation, tabs and history) with unit tests
     hooks/               the session store hook
     styles/shell.css     the one stylesheet (Tailwind, HeroUI, HeroUI Pro, shell rules)
+    package.json         the folder as the package @shaun-mo/shell
   shell.config.tsx       this app's name, logo, switcher, nav, user, assistant
   components/            the app frame, the logo and demo page parts
   data/demo.ts           invented demo data

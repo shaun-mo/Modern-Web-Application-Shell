@@ -48,9 +48,9 @@ function useMounted(): boolean {
 /** Below `sm` every control in the shell is at least 44px. */
 const TOUCH_ROW = "max-sm:min-h-11"
 
-/** A 24px icon button on the ground (top strip, sidebar header, cog). */
+/** A 26px icon button on the ground (top strip, sidebar header, cog). */
 const ICON_BUTTON =
-  "text-muted hover:text-foreground inline-flex size-6 shrink-0 items-center justify-center rounded-md transition-colors outline-none hover:bg-default/60 focus-visible:ring-2 focus-visible:ring-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted max-sm:min-h-11 max-sm:min-w-11 [&_svg]:size-3.5"
+  "text-muted hover:text-foreground inline-flex size-[26px] shrink-0 items-center justify-center rounded-md transition-colors outline-none hover:bg-default/60 focus-visible:ring-2 focus-visible:ring-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted max-sm:min-h-11 max-sm:min-w-11 [&_svg]:size-3.5"
 
 /**
  * A control that is shown but switched off, and says why: `aria-disabled`

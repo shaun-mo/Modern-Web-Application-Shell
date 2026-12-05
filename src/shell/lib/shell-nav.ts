@@ -63,6 +63,23 @@ export type ShellSwitcher = {
   entries: ShellSwitcherEntry[]
 }
 
+/**
+ * A locked shell: a public or view-only page that shows the shell but
+ * reaches nothing else. Every control except the page's own nav rows, the
+ * theme switch and the phone menu is switched off and shows `reason`. There
+ * is no switcher list, no user, no assistant, and nothing is stored.
+ */
+export type ShellLock = {
+  /** The name in the switcher, the nav landmark and the tab: "Listings". */
+  appName: string
+  /** The square mark. `color` is any CSS color, e.g. "var(--accent)". */
+  mark: { color: string; icon: ShellSwitcherEntry["icon"] }
+  /** The tooltip text on every switched-off control. */
+  reason: string
+  /** The account block: "Guest" over "View only", avatar "G". */
+  guest: { name: string; detail: string; initials: string }
+}
+
 export type ShellFrame = "panel" | "bare" | "custom"
 
 export type ShellFrameRule = {

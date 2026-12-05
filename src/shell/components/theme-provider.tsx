@@ -5,8 +5,15 @@ import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
 
 function ThemeProvider({
   children,
+  hotkey = true,
   ...props
-}: React.ComponentProps<typeof NextThemesProvider>) {
+}: React.ComponentProps<typeof NextThemesProvider> & {
+  /**
+   * The "d" key flips light and dark. On by default; a public page turns it
+   * off, because a reader does not expect a key to change the page.
+   */
+  hotkey?: boolean
+}) {
   return (
     <NextThemesProvider
       attribute="class"
@@ -15,7 +22,7 @@ function ThemeProvider({
       disableTransitionOnChange
       {...props}
     >
-      <ThemeHotkey />
+      {hotkey ? <ThemeHotkey /> : null}
       {children}
     </NextThemesProvider>
   )
